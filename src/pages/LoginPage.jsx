@@ -16,11 +16,15 @@ export default function LoginPage() {
     e.preventDefault();
     setError('');
     setLoading(true);
-    await new Promise(r => setTimeout(r, 600)); // simulate network
-    const ok = login(form.email, form.password);
+    await new Promise(r => setTimeout(r, 600));
+    const loggedUser = login(form.email, form.password);
     setLoading(false);
-    if (ok) navigate('/dashboard');
-    else setError('Invalid email or password. Try admin@localhost.ac / react123');
+    if (loggedUser) {
+      if (loggedUser.role === 'client') navigate('/client/dashboard');
+      else navigate('/dashboard');
+    } else {
+      setError('Email ou mot de passe incorrect.');
+    }
   };
 
   return (
@@ -36,12 +40,16 @@ export default function LoginPage() {
             Welcome<br />back.
           </h2>
           <p style={{ fontSize:'15px', color:'rgba(255,255,255,0.55)', lineHeight:1.7, maxWidth:'320px' }}>
-            Sign in to access the MBECCUL staff dashboard and manage member accounts.
+            Sign in to access the MBECCUL dashboard.
           </p>
           <div style={{ marginTop:'40px', padding:'20px', background:'rgba(201,168,76,0.1)', border:'1px solid rgba(201,168,76,0.2)', borderRadius:'10px' }}>
-            <div style={{ fontSize:'12px', color:'var(--gold-light)', fontWeight:600, marginBottom:'8px', letterSpacing:'1px', textTransform:'uppercase' }}>Demo Credentials</div>
-            <div style={{ fontSize:'13px', color:'rgba(255,255,255,0.7)' }}>admin@localhost.ac</div>
-            <div style={{ fontSize:'13px', color:'rgba(255,255,255,0.7)' }}>react123</div>
+            <div style={{ fontSize:'12px', color:'var(--gold-light)', fontWeight:600, marginBottom:'10px', letterSpacing:'1px', textTransform:'uppercase' }}>Demo Credentials</div>
+            <div style={{ fontSize:'11px', color:'rgba(255,255,255,0.5)', marginBottom:'3px' }}>Admin :</div>
+            <div style={{ fontSize:'13px', color:'rgba(255,255,255,0.7)', marginBottom:'8px' }}>admin@localhost.ac / react123</div>
+            <div style={{ fontSize:'11px', color:'rgba(255,255,255,0.5)', marginBottom:'3px' }}>Manager :</div>
+            <div style={{ fontSize:'13px', color:'rgba(255,255,255,0.7)', marginBottom:'8px' }}>alice@mbeccul.cm / manager1</div>
+            <div style={{ fontSize:'11px', color:'rgba(255,255,255,0.5)', marginBottom:'3px' }}>Client :</div>
+            <div style={{ fontSize:'13px', color:'rgba(255,255,255,0.7)' }}>etabi@mbeccul.cm / client1</div>
           </div>
         </div>
         <div style={{ fontSize:'12px', color:'rgba(255,255,255,0.25)' }}>© 2025 MBECCUL · Localhost Academy</div>
@@ -49,7 +57,7 @@ export default function LoginPage() {
 
       {/* Right panel */}
       <div style={{ flex:1, display:'flex', alignItems:'center', justifyContent:'center', background:'var(--bg)', padding:'40px' }}>
-        <div style={{ width:'100%', maxWidth:'380px', animation:'fadeUp 0.4s ease both' }}>
+        <div style={{ width:'100%', maxWidth:'380px' }}>
           <h1 style={{ fontFamily:'var(--font-display)', fontSize:'28px', fontWeight:700, color:'var(--text-primary)', marginBottom:'6px' }}>Sign In</h1>
           <p style={{ fontSize:'14px', color:'var(--text-muted)', marginBottom:'32px' }}>
             Don&apos;t have an account? <Link to="/signup" style={{ color:'var(--navy)', fontWeight:600 }}>Sign Up</Link>
@@ -65,15 +73,13 @@ export default function LoginPage() {
                   type="email" required value={form.email}
                   onChange={e => setForm({...form, email:e.target.value})}
                   placeholder="admin@localhost.ac"
-                  style={{ width:'100%', padding:'12px 14px 12px 40px', border:'1.5px solid var(--border)', borderRadius:'9px', fontSize:'14px', background:'var(--surface)', outline:'none', transition:'border var(--transition)' }}
-                  onFocus={e => e.target.style.borderColor='var(--navy)'}
-                  onBlur={e => e.target.style.borderColor='var(--border)'}
+                  style={{ width:'100%', padding:'12px 14px 12px 40px', border:'1.5px solid var(--border)', borderRadius:'9px', fontSize:'14px', background:'var(--surface)', outline:'none', boxSizing:'border-box' }}
                 />
               </div>
             </div>
 
             {/* Password */}
-            <div style={{ marginBottom:'14px' }}>
+            <div style={{ marginBottom:'24px' }}>
               <label style={{ fontSize:'13px', fontWeight:600, color:'var(--text-secondary)', display:'block', marginBottom:'6px' }}>Password</label>
               <div style={{ position:'relative' }}>
                 <FontAwesomeIcon icon={faLock} style={{ position:'absolute', left:'14px', top:'50%', transform:'translateY(-50%)', fontSize:'13px', color:'var(--text-muted)' }} />
@@ -81,18 +87,12 @@ export default function LoginPage() {
                   type={showPass ? 'text' : 'password'} required value={form.password}
                   onChange={e => setForm({...form, password:e.target.value})}
                   placeholder="••••••••"
-                  style={{ width:'100%', padding:'12px 40px 12px 40px', border:'1.5px solid var(--border)', borderRadius:'9px', fontSize:'14px', background:'var(--surface)', outline:'none', transition:'border var(--transition)' }}
-                  onFocus={e => e.target.style.borderColor='var(--navy)'}
-                  onBlur={e => e.target.style.borderColor='var(--border)'}
+                  style={{ width:'100%', padding:'12px 40px 12px 40px', border:'1.5px solid var(--border)', borderRadius:'9px', fontSize:'14px', background:'var(--surface)', outline:'none', boxSizing:'border-box' }}
                 />
-                <button type="button" onClick={() => setShowPass(p => !p)} style={{ position:'absolute', right:'14px', top:'50%', transform:'translateY(-50%)', background:'none', border:'none', color:'var(--text-muted)', padding:0 }}>
+                <button type="button" onClick={() => setShowPass(p => !p)} style={{ position:'absolute', right:'14px', top:'50%', transform:'translateY(-50%)', background:'none', border:'none', color:'var(--text-muted)', cursor:'pointer' }}>
                   <FontAwesomeIcon icon={showPass ? faEyeSlash : faEye} style={{ fontSize:'13px' }} />
                 </button>
               </div>
-            </div>
-
-            <div style={{ textAlign:'right', marginBottom:'24px' }}>
-              <Link to="/forgot-password" style={{ fontSize:'13px', color:'var(--navy)', fontWeight:500 }}>Forgot password?</Link>
             </div>
 
             {error && (
@@ -105,10 +105,10 @@ export default function LoginPage() {
               width:'100%', background:'var(--navy)', color:'#fff', border:'none',
               borderRadius:'10px', padding:'13px', fontSize:'15px', fontWeight:600,
               display:'flex', alignItems:'center', justifyContent:'center', gap:'10px',
-              opacity: loading ? 0.75 : 1, transition:'opacity var(--transition)',
+              opacity: loading ? 0.75 : 1, cursor:'pointer',
             }}>
               <FontAwesomeIcon icon={faRightToBracket} />
-              {loading ? 'Signing in…' : 'Sign In'}
+              {loading ? 'Connexion…' : 'Sign In'}
             </button>
           </form>
         </div>

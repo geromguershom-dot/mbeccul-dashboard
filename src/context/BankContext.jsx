@@ -8,6 +8,8 @@ function getInitialState() {
 
 function bankReducer(state, action) {
   switch (action.type) {
+
+    /* ── ACCOUNTS ── */
     case 'CREATE_ACCOUNT': {
       const num = state.accounts.length + 1;
       const id  = `ACC${String(num).padStart(3,'0')}`;
@@ -21,18 +23,11 @@ function bankReducer(state, action) {
       };
       const txns = [...state.transactions];
       if (newAccount.balance > 0) {
-        txns.unshift({
-          id: `TXN${Date.now()}`,
-          accountId: id,
-          type: 'deposit',
-          amount: newAccount.balance,
-          description: 'Opening deposit',
-          date: new Date().toISOString(),
-          balanceAfter: newAccount.balance,
-        });
+        txns.unshift({ id:`TXN${Date.now()}`, accountId:id, type:'deposit', amount:newAccount.balance, description:'Opening deposit', date:new Date().toISOString(), balanceAfter:newAccount.balance });
       }
       return { ...state, accounts: [...state.accounts, newAccount], transactions: txns };
     }
+
     case 'DEPOSIT': {
       const { accountId, amount, description } = action.payload;
       const txn = { id:`TXN${Date.now()}`, accountId, type:'deposit', amount, description, date:new Date().toISOString(), balanceAfter:0 };
@@ -40,18 +35,20 @@ function bankReducer(state, action) {
         if (acc.id !== accountId) return acc;
         const newBalance = acc.balance + amount;
         txn.balanceAfter = newBalance;
-        return { ...acc, balance: newBalance, status:'active' };
+        return { ...acc, balance:newBalance, status:'active' };
       });
-      return { ...state, accounts, transactions: [txn, ...state.transactions] };
+      return { ...state, accounts, transactions:[txn, ...state.transactions] };
     }
+
     case 'WITHDRAW': {
       const { accountId, amount, description } = action.payload;
       const account = state.accounts.find(a => a.id === accountId);
       if (!account || account.balance < amount) return state;
       const txn = { id:`TXN${Date.now()}`, accountId, type:'withdrawal', amount, description, date:new Date().toISOString(), balanceAfter:account.balance - amount };
       const accounts = state.accounts.map(acc => acc.id === accountId ? { ...acc, balance:acc.balance - amount } : acc);
-      return { ...state, accounts, transactions: [txn, ...state.transactions] };
+      return { ...state, accounts, transactions:[txn, ...state.transactions] };
     }
+
     case 'TRANSFER': {
       const { fromId, toId, amount, description } = action.payload;
       const from = state.accounts.find(a => a.id === fromId);
@@ -63,8 +60,39 @@ function bankReducer(state, action) {
         if (acc.id === toId)   return { ...acc, balance:acc.balance + amount };
         return acc;
       });
-      return { ...state, accounts, transactions: [txn, ...state.transactions] };
+      return { ...state, accounts, transactions:[txn, ...state.transactions] };
     }
+
+    /* ── BRANCHES ── */
+    case 'CREATE_BRANCH': {
+      const num = state.branches.length + 1;
+      const newBranch = { id:`BR${String(num).padStart(3,'0')}`, status:'active', ...action.payload };
+      return { ...state, branches:[...state.branches, newBranch] };
+    }
+    case 'UPDATE_BRANCH': {
+      const branches = state.branches.map(b => b.id === action.payload.id ? { ...b, ...action.payload } : b);
+      return { ...state, branches };
+    }
+    case 'DELETE_BRANCH': {
+      const branches = state.branches.filter(b => b.id !== action.payload);
+      return { ...state, branches };
+    }
+
+    /* ── USERS ── */
+    case 'CREATE_USER': {
+      const num = state.users.length + 1;
+      const newUser = { id:`USR${String(num).padStart(3,'0')}`, ...action.payload };
+      return { ...state, users:[...state.users, newUser] };
+    }
+    case 'UPDATE_USER': {
+      const users = state.users.map(u => u.id === action.payload.id ? { ...u, ...action.payload } : u);
+      return { ...state, users };
+    }
+    case 'DELETE_USER': {
+      const users = state.users.filter(u => u.id !== action.payload);
+      return { ...state, users };
+    }
+
     case 'RESET_DATA': return seedData;
     default: throw new Error(`Unknown action: ${action.type}`);
   }
@@ -81,6 +109,15 @@ export function BankProvider({ children }) {
   const deposit       = p => dispatch({ type:'DEPOSIT',        payload:p });
   const withdraw      = p => dispatch({ type:'WITHDRAW',       payload:p });
   const transfer      = p => dispatch({ type:'TRANSFER',       payload:p });
+
+  const createBranch  = p  => dispatch({ type:'CREATE_BRANCH',  payload:p  });
+  const updateBranch  = p  => dispatch({ type:'UPDATE_BRANCH',  payload:p  });
+  const deleteBranch  = id => dispatch({ type:'DELETE_BRANCH',  payload:id });
+
+  const createUser    = p  => dispatch({ type:'CREATE_USER',    payload:p  });
+  const updateUser    = p  => dispatch({ type:'UPDATE_USER',    payload:p  });
+  const deleteUser    = id => dispatch({ type:'DELETE_USER',    payload:id });
+
   const resetData     = () => dispatch({ type:'RESET_DATA' });
 
   const totalBalance     = state.accounts.reduce((s,a) => s + a.balance, 0);
@@ -90,9 +127,14 @@ export function BankProvider({ children }) {
 
   return (
     <BankContext.Provider value={{
-      accounts: state.accounts,
+      accounts:     state.accounts,
       transactions: state.transactions,
-      createAccount, deposit, withdraw, transfer, resetData,
+      branches:     state.branches,
+      users:        state.users,
+      createAccount, deposit, withdraw, transfer,
+      createBranch,  updateBranch,  deleteBranch,
+      createUser,    updateUser,    deleteUser,
+      resetData,
       totalBalance, activeAccounts, totalDeposits, totalWithdrawals,
     }}>
       {children}
